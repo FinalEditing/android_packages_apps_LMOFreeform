@@ -7,6 +7,7 @@ import android.graphics.PixelFormat
 import android.graphics.SurfaceTexture
 import android.os.Handler
 import android.provider.Settings
+import android.util.Size
 import android.util.Slog
 import android.view.ContextThemeWrapper
 import android.view.Display
@@ -21,6 +22,7 @@ import android.view.Surface
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.WindowManager
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -66,6 +68,8 @@ class FreeformWindow(
     private val destroyRunnable = Runnable { destroy("destroyRunnable", true) }
     
     private var isInitialized = false
+    private var landscapeImeSizeLimit: Size? = null
+    private val updateImeLayoutRunnable = Runnable { updateImeLayout() }
 
     private val rotationWatcher = object : IRotationWatcher.Stub() {
         override fun onRotationChanged(rotation: Int) {
@@ -215,8 +219,11 @@ class FreeformWindow(
     @SuppressLint("ClickableViewAccessibility")
     override fun onTouch(view: View, event: MotionEvent): Boolean {
         val newEvent = MotionEvent.obtain(event)
+        val size = freeformLayout?.layoutParams
+        val scaleX = freeformConfig.scale * (size?.width ?: view.width) / view.width.coerceAtLeast(1)
+        val scaleY = freeformConfig.scale * (size?.height ?: view.height) / view.height.coerceAtLeast(1)
         val scaleMatrix = Matrix().apply {
-            setScale(freeformConfig.scale, freeformConfig.scale)
+            setScale(scaleX, scaleY)
         }
         newEvent.transform(scaleMatrix)
         newEvent.setSource(InputDevice.SOURCE_TOUCHSCREEN)
@@ -313,7 +320,38 @@ class FreeformWindow(
             )
         )
         freeformLayout = layout
-        val windowView = FrameLayout(context).apply {
+        val windowView = object : FrameLayout(context) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val size = layout.layoutParams
+                val limit = landscapeImeSizeLimit
+                if (limit == null || freeformConfig.isHangUp) {
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                    return
+                }
+
+                val width = size.width
+                val height = size.height
+                val scale = min(limit.width.toFloat() / width, limit.height.toFloat() / height)
+                if (scale >= 1f) {
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                    return
+                }
+
+                size.width = (width * scale).roundToInt().coerceIn(1, limit.width)
+                size.height = (height * scale).roundToInt().coerceIn(1, limit.height)
+                try {
+                    super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+                } finally {
+                    size.width = width
+                    size.height = height
+                }
+            }
+        }.apply {
+            setOnApplyWindowInsetsListener { _, insets ->
+                handler.removeCallbacks(updateImeLayoutRunnable)
+                handler.post(updateImeLayoutRunnable)
+                insets
+            }
             clipChildren = false
             clipToPadding = false
             addView(
@@ -335,6 +373,7 @@ class FreeformWindow(
                     WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL or
                     WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED or
                     WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM
+            receiveInsetsIgnoringZOrder = true
             format = PixelFormat.RGBA_8888
             windowAnimations = android.R.style.Animation_Dialog
         }
@@ -350,6 +389,44 @@ class FreeformWindow(
             return false
         }
         return true
+    }
+
+    private fun updateImeLayout() {
+        val window = freeformWindowView ?: return
+        if (!window.isAttachedToWindow) return
+
+        val systemBars = WindowInsets.Type.systemBars()
+        val ime = WindowInsets.Type.ime()
+        val imeFitTypes = systemBars or ime or WindowInsets.Type.displayCutout()
+        val sizeLimit = if (!freeformConfig.isHangUp && defaultDisplayWidth > defaultDisplayHeight) {
+            val metrics = windowManager.currentWindowMetrics
+            val insets = metrics.windowInsets
+            if (insets.getInsets(ime).bottom > 0) {
+                val safeInsets = insets.getInsets(imeFitTypes)
+                Size(
+                    (metrics.bounds.width() - safeInsets.left - safeInsets.right).coerceAtLeast(1),
+                    (metrics.bounds.height() - safeInsets.top - safeInsets.bottom).coerceAtLeast(1)
+                )
+            } else {
+                null
+            }
+        } else {
+            null
+        }
+        if (landscapeImeSizeLimit == sizeLimit) return
+        landscapeImeSizeLimit = sizeLimit
+
+        windowParams.apply {
+            if (sizeLimit != null) {
+                flags = flags and WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS.inv()
+                setFitInsetsTypes(imeFitTypes)
+            } else {
+                flags = flags or WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                setFitInsetsTypes(systemBars)
+            }
+        }
+        windowManager.updateViewLayout(window, windowParams)
+        window.requestLayout()
     }
 
     private fun showWindowActions(anchor: View) {
@@ -416,6 +493,7 @@ class FreeformWindow(
                 true
             }
         }
+        updateImeLayout()
     }
 
     /**
@@ -464,6 +542,7 @@ class FreeformWindow(
         } else {
             restoreWindowSize()
         }
+        updateImeLayout()
         makeSureFreeformInScreen()
     }
 
