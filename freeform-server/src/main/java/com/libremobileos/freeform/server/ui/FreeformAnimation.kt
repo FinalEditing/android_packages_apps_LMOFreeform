@@ -87,7 +87,7 @@ object FreeformAnimation {
             play(
                 ValueAnimator.ofInt(window.freeformConfig.width, window.defaultDisplayWidth).apply {
                     addUpdateListener {
-                        window.freeformRootView.layoutParams = window.freeformRootView.layoutParams.apply {
+                        window.freeformLayout.layoutParams = window.freeformLayout.layoutParams.apply {
                             width = it.animatedValue as Int
                         }
                     }
@@ -100,7 +100,7 @@ object FreeformAnimation {
             play(
                 ValueAnimator.ofInt(window.freeformConfig.height, window.defaultDisplayHeight).apply {
                     addUpdateListener {
-                        window.freeformRootView.layoutParams = window.freeformRootView.layoutParams.apply {
+                        window.freeformLayout.layoutParams = window.freeformLayout.layoutParams.apply {
                             height = it.animatedValue as Int
                         }
                     }

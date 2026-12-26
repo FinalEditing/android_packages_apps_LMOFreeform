@@ -61,6 +61,14 @@ fun SidebarCustomizationSettingsPage(
     var autoHideHandle by remember {
         mutableStateOf(sharedPrefs.getBoolean(SidebarService.SIDEBAR_AUTO_HIDE_HANDLE, false))
     }
+    var autoHideTimeout by remember {
+        mutableStateOf(
+            sharedPrefs.getInt(
+                SidebarService.SIDEBAR_AUTO_HIDE_TIMEOUT,
+                SidebarService.DEFAULT_AUTO_HIDE_TIMEOUT_SEC,
+            )
+        )
+    }
     var hideOnGameSpace by remember { mutableStateOf(sharedPrefs.getBoolean("sidebar_hide_on_gamespace", false)) }
 
     fun update(block: SharedPreferences.Editor.() -> Unit) {
@@ -262,6 +270,28 @@ fun SidebarCustomizationSettingsPage(
                                     )
                                 }
                             }
+                            if (autoHideHandle) {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                Text(text = stringResource(R.string.sidebar_auto_hide_timeout_value, autoHideTimeout))
+                                Text(
+                                    text = stringResource(R.string.sidebar_auto_hide_timeout_summary),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.padding(bottom = 4.dp),
+                                )
+                                Slider(
+                                    value = autoHideTimeout.toFloat(),
+                                    onValueChange = {
+                                        autoHideTimeout = it.toInt()
+                                        update {
+                                            putInt(SidebarService.SIDEBAR_AUTO_HIDE_TIMEOUT, autoHideTimeout)
+                                        }
+                                    },
+                                    valueRange = 3f..15f,
+                                    steps = 11,
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                            }
                             Spacer(modifier = Modifier.height(16.dp))
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -305,6 +335,7 @@ fun SidebarCustomizationSettingsPage(
                             swipeToOpen = true
                             hideOnGameSpace = false
                             autoHideHandle = false
+                            autoHideTimeout = SidebarService.DEFAULT_AUTO_HIDE_TIMEOUT_SEC
                             update {
                                 putFloat("slider_transparency", transparency); putInt("slider_length", sliderLength)
                                 putInt("sideline_position_x", position); putInt("sidebar_columns", columnCount)
@@ -317,6 +348,7 @@ fun SidebarCustomizationSettingsPage(
                                 putBoolean("sidebar_swipe_to_open", swipeToOpen)
                                 putBoolean("sidebar_hide_on_gamespace", hideOnGameSpace)
                                 putBoolean(SidebarService.SIDEBAR_AUTO_HIDE_HANDLE, autoHideHandle)
+                                putInt(SidebarService.SIDEBAR_AUTO_HIDE_TIMEOUT, autoHideTimeout)
                             }
                         },
                         modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),

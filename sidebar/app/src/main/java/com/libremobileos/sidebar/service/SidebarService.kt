@@ -98,13 +98,13 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         private const val DEFAULT_SIDELINE_HEIGHT = 200
         private const val OFFSET_PORTRAIT = 20
         private const val OFFSET_LANDSCAPE = 0
-        private const val SIDELINE_AUTO_HIDE_DELAY_MS = 5_000L
 
         const val DEFAULT_HANDLE_OPACITY = 0.8f
         const val DEFAULT_ICON_SIZE = 40
         const val DEFAULT_ICON_PADDING = 7
         const val DEFAULT_CORNER_RADIUS = 24f
         const val DEFAULT_DRAWER_OPACITY = 0.8f
+        const val DEFAULT_AUTO_HIDE_TIMEOUT_SEC = 5
 
         const val SLIDER_TRANSPARENCY = "slider_transparency"
         const val SLIDER_LENGTH = "slider_length"
@@ -118,6 +118,7 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
         const val SIDEBAR_TAP_TO_OPEN = "sidebar_tap_to_open"
         const val SIDEBAR_SWIPE_TO_OPEN = "sidebar_swipe_to_open"
         const val SIDEBAR_AUTO_HIDE_HANDLE = "sidebar_auto_hide_handle"
+        const val SIDEBAR_AUTO_HIDE_TIMEOUT = "sidebar_auto_hide_timeout"
         const val SIDEBAR_HIDE_ON_GAMESPACE = "sidebar_hide_on_gamespace"
         private const val GAMING_MODE_ACTIVE = "ax_gaming_mode_active"
 
@@ -223,7 +224,7 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             SIDEBAR_COLUMNS, SIDEBAR_ICON_SIZE, SIDEBAR_ICON_PADDING, SIDEBAR_COLUMN_SPACING, SIDEBAR_CORNER_RADIUS, SIDEBAR_BACKGROUND_TRANSPARENCY, SIDEBAR_SHOW_SHADOW -> {
                 logger.d("Sidebar appearance setting changed: $key")
             }
-            SIDEBAR_AUTO_HIDE_HANDLE -> showSidelineForInteraction()
+            SIDEBAR_AUTO_HIDE_HANDLE, SIDEBAR_AUTO_HIDE_TIMEOUT -> showSidelineForInteraction()
             SIDEBAR_HIDE_ON_GAMESPACE -> {
                 updateSidebarVisibility()
             }
@@ -473,7 +474,8 @@ class SidebarService : Service(), SharedPreferences.OnSharedPreferenceChangeList
             .start()
         isSidelineAutoHidden = false
         if (sharedPrefs.getBoolean(SIDEBAR_AUTO_HIDE_HANDLE, false)) {
-            handler.postDelayed(hideSidelineRunnable, SIDELINE_AUTO_HIDE_DELAY_MS)
+            val timeoutSec = sharedPrefs.getInt(SIDEBAR_AUTO_HIDE_TIMEOUT, DEFAULT_AUTO_HIDE_TIMEOUT_SEC)
+            handler.postDelayed(hideSidelineRunnable, timeoutSec * 1000L)
         }
     }
 

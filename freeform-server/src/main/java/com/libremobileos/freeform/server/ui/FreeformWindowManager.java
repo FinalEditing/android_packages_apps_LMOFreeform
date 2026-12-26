@@ -67,7 +67,7 @@ public class FreeformWindowManager {
     public static synchronized boolean attachWindowView(FreeformWindow window) {
         try {
             ensureHost(window);
-            View windowView = window.getFreeformLayout();
+            View windowView = window.getHostChildView();
             if (windowView.getParent() != null) {
                 ((ViewGroup) windowView.getParent()).removeView(windowView);
             }
@@ -86,10 +86,10 @@ public class FreeformWindowManager {
     }
 
     public static synchronized void updateWindowLayout(FreeformWindow window) {
-        if (hostView == null || window.getFreeformLayout().getParent() != hostView) {
+        View windowView = window.getHostChildView();
+        if (hostView == null || windowView.getParent() != hostView) {
             return;
         }
-        View windowView = window.getFreeformLayout();
         windowView.setLayoutParams(createChildLayoutParams(window));
         updateChildTranslation(windowView, window.getWindowParams());
         hostView.requestLayout();
@@ -97,15 +97,16 @@ public class FreeformWindowManager {
     }
 
     public static synchronized void bringToFront(FreeformWindow window) {
-        if (hostView == null || window.getFreeformLayout().getParent() != hostView) {
+        View windowView = window.getHostChildView();
+        if (hostView == null || windowView.getParent() != hostView) {
             return;
         }
-        hostView.bringChildToFront(window.getFreeformLayout());
+        hostView.bringChildToFront(windowView);
         hostView.invalidate();
     }
 
     public static synchronized void updateWindowSecurity(FreeformWindow window) {
-        if (hostView == null || window.getFreeformLayout().getParent() != hostView) {
+        if (hostView == null || window.getHostChildView().getParent() != hostView) {
             return;
         }
         updateHostSecureFlag();
@@ -213,7 +214,7 @@ public class FreeformWindowManager {
 
         // View removal sends accessibility events that acquire WindowManager's global lock.
         // Keeping the FreeformWindowManager monitor here caused a lock inversion on task close.
-        detachedHost.removeView(window.getFreeformLayout());
+        detachedHost.removeView(window.getHostChildView());
         if (removeHost) {
             detachedWindowManager.removeViewImmediate(detachedHost);
             return;
@@ -250,6 +251,7 @@ public class FreeformWindowManager {
         // The host must cover the whole display. Individual windows handle their own
         // system-bar-safe bounds, so fitting this host would apply those insets twice.
         hostParams.setFitInsetsTypes(0);
+        hostParams.receiveInsetsIgnoringZOrder = true;
         hostParams.layoutInDisplayCutoutMode =
                 WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS;
         applyRecentsVisibilityLocked();

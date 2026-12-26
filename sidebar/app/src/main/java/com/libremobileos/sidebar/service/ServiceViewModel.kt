@@ -26,6 +26,7 @@ import com.libremobileos.sidebar.app.SidebarApplication
 import com.libremobileos.sidebar.bean.AppInfo
 import com.libremobileos.sidebar.room.DatabaseRepository
 import com.libremobileos.sidebar.ui.sidebar.SidebarSettingsActivity
+import com.libremobileos.sidebar.utils.BubbleHelper
 import com.libremobileos.sidebar.utils.Logger
 import com.libremobileos.sidebar.utils.isSidebarUserAllowed
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +51,13 @@ class ServiceViewModel(private val application: Application): AndroidViewModel(a
     val sidebarAppListFlow: StateFlow<List<AppInfo>>
         get() = _sidebarAppList.asStateFlow()
     private val _sidebarAppList = MutableStateFlow<List<AppInfo>>(emptyList())
+
+    val isBubbleSupported: Boolean
+        get() = BubbleHelper.isSupported()
+
+    fun launchAsBubble(packageName: String, activityName: String, userId: Int) {
+        BubbleHelper.launchAsBubble(packageName, activityName, userId)
+    }
 
     private val predictedTargets = MutableStateFlow<List<AppTarget>>(emptyList())
     private val appListRevision = MutableStateFlow(0)

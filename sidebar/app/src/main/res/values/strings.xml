@@ -10,6 +10,9 @@
     <string name="sidebar_all_apps_description">All apps</string>
     <string name="sidebar_predicted_apps">Show app suggestions</string>
     <string name="sidebar_predicted_apps_summary">Show upto 6 suggested apps below pinned apps</string>
+    <string name="sidebar_freeform_control_mode">Freeform control mode</string>
+    <string name="sidebar_freeform_control_gesture">Gesture</string>
+    <string name="sidebar_freeform_control_button">Button</string>
 
     <!-- Sidebar customization -->
     <string name="sidebar_customization_title">Sidebar customization</string>
@@ -52,4 +55,12 @@
     <string name="sidebar_auto_hide_handle_summary">Fade the handle after 5 seconds of inactivity. You can still swipe from its edge to open Sidebar.</string>
     <string name="sidebar_hide_on_gamespace_title">Hide when GameSpace is active</string>
     <string name="sidebar_hide_on_gamespace_summary">Automatically hide the sidebar slider when a game is running with GameSpace</string>
+
+    <string name="sidebar_launch_freeform">Freeform</string>
+    <string name="sidebar_launch_fullscreen">Fullscreen</string>
+    <string name="sidebar_launch_bubble">Bubble</string>
+
+    <!-- Sidebar autohide -->
+    <string name="sidebar_auto_hide_timeout_value">Hide after: %d s</string>
+    <string name="sidebar_auto_hide_timeout_summary">Slider fades after this many seconds of inactivity</string>
 </resources>
